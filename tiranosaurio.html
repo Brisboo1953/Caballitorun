@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>T-Rex Runner</title>
+
+    <style>
+        body {
+            margin: 0;
+            background-color: #f7f7f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+
+        canvas {
+            border: 2px solid #333;
+            background-color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="juego" width="900" height="400"></canvas>
+
+<script>
+
+const canvas = document.getElementById("juego");
+const ctx = canvas.getContext("2d");
+
+
+// =====================================
+// T-REX
+// =====================================
+
+let jugador = {
+    x: 80,
+    y: 300,
+    ancho: 50,
+    alto: 60,
+    velocidadY: 0,
+    saltando: false
+};
+
+let gravedad = 0.8;
+let fuerzaSalto = -15;
+
+
+// =====================================
+// CACTUS
+// =====================================
+
+let obstaculo = {
+    x: 900,
+    y: 320,
+    ancho: 30,
+    alto: 40
+};
+
+let velocidadObstaculo = 7;
+
+
+// =====================================
+// JUEGO
+// =====================================
+
+let puntos = 0;
+let juegoTerminado = false;
+
+
+// =====================================
+// 🪙 MONEDA
+// =====================================
+
+// NUEVA MODIFICACIÓN
+
+let moneda = {
+    x: 1200,
+    y: 250,
+    tamano: 25
+};
+
+
+// =====================================
+// 🛡️ ESCUDO
+// =====================================
+
+// NUEVA MODIFICACIÓN
+
+let escudo = {
+    x: 1800,
+    y: 280,
+    tamano: 30
+};
+
+let tieneEscudo = false;
+let tiempoEscudo = 0;
+
+
+// =====================================
+// TECLADO
+// =====================================
+
+document.addEventListener("keydown", function(evento) {
+
+    // Saltar
+    if (
+        (evento.code === "Space" ||
+         evento.code === "ArrowUp") &&
+        !jugador.saltando &&
+        !juegoTerminado
+    ) {
+
+        jugador.velocidadY = fuerzaSalto;
+        jugador.saltando = true;
+    }
+
+
+    // Reiniciar
+    if (evento.code === "Space" && juegoTerminado) {
+
+        reiniciarJuego();
+    }
+
+});
+
+
+// =====================================
+// ACTUALIZAR
+// =====================================
+
+function actualizar() {
+
+    if (juegoTerminado) {
+        return;
+    }
+
+
+    // =================================
+    // GRAVEDAD
+    // =================================
+
+    jugador.velocidadY += gravedad;
+    jugador.y += jugador.velocidadY;
+
+
+    // Piso
+    if (jugador.y >= 300) {
+
+        jugador.y = 300;
+        jugador.velocidadY = 0;
+        jugador.saltando = false;
+    }
+
+
+    // =================================
+    // MOVER CACTUS
+    // =================================
+
+    obstaculo.x -= velocidadObstaculo;
+
+
+    // Cuando el cactus sale
+    // de la pantalla
+
+    if (obstaculo.x + obstaculo.ancho < 0) {
+
+        obstaculo.x =
+            canvas.width + Math.random() * 300;
+
+        puntos++;
+    }
+
+
+    // =================================
+    // 🪙 MOVER MONEDA
+    // =================================
+
+    moneda.x -= velocidadObstaculo;
+
+
+    // Cuando sale de pantalla
+    // vuelve a aparecer
+
+    if (moneda.x + moneda.tamano < 0) {
+
+        moneda.x =
+            canvas.width + 300 + Math.random() * 500;
+
+        // La moneda puede aparecer
+        // a diferentes alturas
+
+        moneda.y =
+            180 + Math.random() * 120;
+    }
+
+
+    // =================================
+    // 🪙 COLISIÓN CON MONEDA
+    // =================================
+
+    if (
+        jugador.x < moneda.x + moneda.tamano &&
+        jugador.x + jugador.ancho > moneda.x &&
+        jugador.y < moneda.y + moneda.tamano &&
+        jugador.y + jugador.alto > moneda.y
+    ) {
+
+        // Ganar 5 puntos
+
+        puntos += 5;
+
+
+        // Hacer que desaparezca
+
+        moneda.x =
+            canvas.width + 500 +
+            Math.random() * 500;
+    }
+
+
+    // =================================
+    // 🛡️ MOVER ESCUDO
+    // =================================
+
+    escudo.x -= velocidadObstaculo;
+
+
+    // Cuando sale de pantalla
+
+    if (escudo.x + escudo.tamano < 0) {
+
+        escudo.x =
+            canvas.width + 1000 +
+            Math.random() * 1000;
+    }
+
+
+    // =================================
+    // 🛡️ COLISIÓN CON ESCUDO
+    // =================================
+
+    if (
+        jugador.x < escudo.x + escudo.tamano &&
+        jugador.x + jugador.ancho > escudo.x &&
+        jugador.y < escudo.y + escudo.tamano &&
+        jugador.y + jugador.alto > escudo.y
+    ) {
+
+        // Activar escudo
+
+        tieneEscudo = true;
+
+        // 5 segundos
+        // aproximadamente 300 frames
+
+        tiempoEscudo = 300;
+
+
+        // Desaparece el escudo
+
+        escudo.x =
+            canvas.width + 1500;
+    }
+
+
+    // =================================
+    // TIEMPO DEL ESCUDO
+    // =================================
+
+    if (tieneEscudo) {
+
+        tiempoEscudo--;
+
+        if (tiempoEscudo <= 0) {
+
+            tieneEscudo = false;
+        }
+    }
+
+
+    // =================================
+    // COLISIÓN CON CACTUS
+    // =================================
+
+    if (
+        jugador.x < obstaculo.x + obstaculo.ancho &&
+        jugador.x + jugador.ancho > obstaculo.x &&
+        jugador.y < obstaculo.y + obstaculo.alto &&
+        jugador.y + jugador.alto > obstaculo.y
+    ) {
+
+        // 🛡️ Si tiene escudo
+        // NO pierde
+
+        if (tieneEscudo) {
+
+            // El cactus desaparece
+
+            obstaculo.x =
+                canvas.width + 300;
+        }
+
+        else {
+
+            // Sin escudo
+            // GAME OVER
+
+            juegoTerminado = true;
+        }
+    }
+}
+
+
+// =====================================
+// DIBUJAR
+// =====================================
+
+function dibujar() {
+
+    // Fondo
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    // =================================
+    // SUELO
+    // =================================
+
+    ctx.fillStyle = "#555";
+
+    ctx.fillRect(
+        0,
+        360,
+        canvas.width,
+        5
+    );
+
+
+    // =================================
+    // 🦖 T-REX
+    // =================================
+
+    if (tieneEscudo) {
+
+        // Escudo alrededor del T-Rex
+
+        ctx.strokeStyle = "blue";
+        ctx.lineWidth = 5;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            jugador.x + 25,
+            jugador.y + 30,
+            45,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.stroke();
+    }
+
+
+    // Cuerpo
+
+    ctx.fillStyle = "green";
+
+    ctx.fillRect(
+        jugador.x,
+        jugador.y,
+        jugador.ancho,
+        jugador.alto
+    );
+
+
+    // Cabeza
+
+    ctx.fillRect(
+        jugador.x + 25,
+        jugador.y - 20,
+        35,
+        35
+    );
+
+
+    // Ojo
+
+    ctx.fillStyle = "white";
+
+    ctx.fillRect(
+        jugador.x + 48,
+        jugador.y - 12,
+        6,
+        6
+    );
+
+
+    // =================================
+    // 🌵 CACTUS
+    // =================================
+
+    ctx.fillStyle = "green";
+
+    ctx.fillRect(
+        obstaculo.x,
+        obstaculo.y,
+        obstaculo.ancho,
+        obstaculo.alto
+    );
+
+
+    // Brazos del cactus
+
+    ctx.fillRect(
+        obstaculo.x - 10,
+        obstaculo.y + 15,
+        10,
+        8
+    );
+
+    ctx.fillRect(
+        obstaculo.x + obstaculo.ancho,
+        obstaculo.y + 20,
+        10,
+        8
+    );
+
+
+    // =================================
+    // 🪙 MONEDA
+    // =================================
+
+    ctx.fillStyle = "gold";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        moneda.x + moneda.tamano / 2,
+        moneda.y + moneda.tamano / 2,
+        moneda.tamano / 2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+
+    // Símbolo $
+
+    ctx.fillStyle = "black";
+
+    ctx.font = "18px Arial";
+
+    ctx.fillText(
+        "$",
+        moneda.x + 7,
+        moneda.y + 19
+    );
+
+
+    // =================================
+    // 🛡️ ESCUDO
+    // =================================
+
+    ctx.fillStyle = "blue";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        escudo.x + escudo.tamano / 2,
+        escudo.y + escudo.tamano / 2,
+        escudo.tamano / 2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+
+    // =================================
+    // PUNTOS
+    // =================================
+
+    ctx.fillStyle = "black";
+
+    ctx.font = "24px Arial";
+
+    ctx.fillText(
+        "Puntos: " + puntos,
+        20,
+        35
+    );
+
+
+    // =================================
+    // ESTADO DEL ESCUDO
+    // =================================
+
+    if (tieneEscudo) {
+
+        ctx.fillStyle = "blue";
+
+        ctx.fillText(
+            "🛡️ ESCUDO ACTIVO",
+            600,
+            35
+        );
+    }
+
+
+    // =================================
+    // GAME OVER
+    // =================================
+
+    if (juegoTerminado) {
+
+        ctx.fillStyle = "black";
+
+        ctx.font = "50px Arial";
+
+        ctx.fillText(
+            "GAME OVER",
+            300,
+            180
+        );
+
+        ctx.font = "25px Arial";
+
+        ctx.fillText(
+            "Puntuación: " + puntos,
+            350,
+            230
+        );
+
+        ctx.fillText(
+            "Presiona ESPACIO para volver a jugar",
+            260,
+            270
+        );
+    }
+}
+
+
+// =====================================
+// REINICIAR
+// =====================================
+
+function reiniciarJuego() {
+
+    jugador.y = 300;
+    jugador.velocidadY = 0;
+    jugador.saltando = false;
+
+    obstaculo.x = 900;
+
+    moneda.x = 1200;
+    moneda.y = 250;
+
+    escudo.x = 1800;
+
+    velocidadObstaculo = 7;
+
+    puntos = 0;
+
+    tieneEscudo = false;
+
+    tiempoEscudo = 0;
+
+    juegoTerminado = false;
+}
+
+
+// =====================================
+// BUCLE DEL JUEGO
+// =====================================
+
+function bucleJuego() {
+
+    actualizar();
+
+    dibujar();
+
+    requestAnimationFrame(bucleJuego);
+}
+
+bucleJuego();
+
+</script>
+
+</body>
+</html>
